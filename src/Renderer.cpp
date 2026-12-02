@@ -41,12 +41,14 @@ std::vector<std::uint32_t> readSpirv(const std::filesystem::path& path) {
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     if (!file) throw std::runtime_error(std::format("Cannot open shader {}", displayPath(path)));
     const auto size = static_cast<std::size_t>(file.tellg());
-    if (size == 0 || size % sizeof(std::uint32_t) != 0) {
+    if (size < 5 * sizeof(std::uint32_t) || size % sizeof(std::uint32_t) != 0) {
         throw std::runtime_error(std::format("{} is not SPIR-V", displayPath(path)));
     }
     std::vector<std::uint32_t> code(size / sizeof(std::uint32_t));
     file.seekg(0);
     file.read(reinterpret_cast<char*>(code.data()), static_cast<std::streamsize>(size));
+    if (!file || code.front() != 0x07230203u)
+        throw std::runtime_error(std::format("Invalid SPIR-V shader {}", displayPath(path)));
     return code;
 }
 
